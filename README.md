@@ -4,7 +4,7 @@ Academic prototype for event tickets represented as ERC-721 tokens, controlled m
 
 ## Project status
 
-Phase 0 scaffold is in progress. See [PROJECT_STATE.md](PROJECT_STATE.md) for verified status and pending work.
+Phases 0–4 are complete: the event ticket and resale contracts, EIP-712 redemption, frozen interface, and local Anvil deploy/seed workflow. See [PROJECT_STATE.md](PROJECT_STATE.md) for verified status and pending work.
 
 ## Structure
 

@@ -4,6 +4,28 @@ pragma solidity 0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {TicketNFT} from "../src/TicketNFT.sol";
 import {ResaleMarketplace} from "../src/ResaleMarketplace.sol";
+import {IERC721Receiver} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
+
+contract ReentrantMinter is IERC721Receiver {
+    TicketNFT immutable ticket;
+    uint256 immutable eventId;
+    uint256 immutable price;
+    bool public reentryBlocked;
+
+    constructor(TicketNFT ticket_, uint256 eventId_, uint256 price_) {
+        ticket = ticket_; eventId = eventId_; price = price_;
+    }
+
+    function buy() external payable { ticket.buyTicket{value: msg.value}(eventId); }
+
+    function onERC721Received(address, address, uint256, bytes calldata) external returns (bytes4) {
+        (bool ok,) = address(ticket).call{value: price}(abi.encodeCall(ticket.buyTicket, (eventId)));
+        reentryBlocked = !ok;
+        return IERC721Receiver.onERC721Received.selector;
+    }
+
+    receive() external payable {}
+}
 
 contract TicketNFTTest is Test {
     TicketNFT internal ticket;
@@ -72,6 +94,85 @@ contract TicketNFTTest is Test {
         vm.prank(gate);
         vm.expectRevert(abi.encodeWithSelector(TicketNFT.InvalidTicket.selector, TicketNFT.TicketStatus.INVALID_SIGNATURE));
         ticket.redeem(t, bad);
+    }
+
+    function testNonOwnerSignatureIsRejected() public {
+        uint256 ownerKey = 0x5151;
+        address owner = vm.addr(ownerKey); vm.deal(owner, 1 ether);
+        vm.prank(owner); uint256 id = ticket.buyTicket{value: PRICE}(eventId);
+        (TicketNFT.Ticket memory t, bytes memory sig) = _signed(ownerKey + 1, eventId, id, uint64(block.timestamp + 1 hours), bytes32(uint256(51)));
+        vm.prank(gate);
+        vm.expectRevert(abi.encodeWithSelector(TicketNFT.InvalidTicket.selector, TicketNFT.TicketStatus.INVALID_SIGNATURE));
+        ticket.redeem(t, sig);
+    }
+
+    function testVerifyTicketReturnsEveryStatus() public {
+        uint256 key = 0x6161;
+        uint256 caseEvent = ticket.createEvent("Status coverage", PRICE, 10, block.timestamp + 1 days, 15_000, 1_000, organiser);
+        address owner = vm.addr(key); vm.deal(owner, 10 ether);
+        vm.startPrank(owner);
+        uint256 validId = ticket.buyTicket{value: PRICE}(caseEvent);
+        uint256 expiredId = ticket.buyTicket{value: PRICE}(caseEvent);
+        uint256 replayId = ticket.buyTicket{value: PRICE}(caseEvent);
+        uint256 redeemedId = ticket.buyTicket{value: PRICE}(caseEvent);
+        vm.stopPrank();
+        uint64 expiry = uint64(block.timestamp + 1 hours);
+        (TicketNFT.Ticket memory t, bytes memory sig) = _signed(key, caseEvent, validId, expiry, bytes32(uint256(61)));
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.VALID));
+        (t, sig) = _signed(key + 1, caseEvent, validId, expiry, bytes32(uint256(62)));
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.INVALID_SIGNATURE));
+        (t, sig) = _signed(key, caseEvent, validId + 100, expiry, bytes32(uint256(63)));
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.NOT_OWNER));
+        (t, sig) = _signed(key, caseEvent + 100, validId, expiry, bytes32(uint256(64)));
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.WRONG_EVENT));
+        (t, sig) = _signed(key, caseEvent, expiredId, uint64(block.timestamp), bytes32(uint256(65)));
+        vm.warp(block.timestamp + 1);
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.EXPIRED));
+        (t, sig) = _signed(key, caseEvent, replayId, uint64(block.timestamp + 1 hours), bytes32(uint256(66)));
+        vm.prank(gate); ticket.redeem(t, sig);
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.NONCE_USED));
+        (t, sig) = _signed(key, caseEvent, redeemedId, uint64(block.timestamp + 1 hours), bytes32(uint256(67)));
+        vm.prank(gate); ticket.redeem(t, sig);
+        (t, sig) = _signed(key, caseEvent, redeemedId, uint64(block.timestamp + 1 hours), bytes32(uint256(68)));
+        assertEq(uint256(ticket.verifyTicket(t, sig)), uint256(TicketNFT.TicketStatus.ALREADY_REDEEMED));
+    }
+
+    function testRedeemedTicketCannotBeTransferredDirectly() public {
+        uint256 key = 0x7171; address owner = vm.addr(key); vm.deal(owner, 1 ether);
+        vm.prank(owner); uint256 id = ticket.buyTicket{value: PRICE}(eventId);
+        (TicketNFT.Ticket memory t, bytes memory sig) = _signed(key, eventId, id, uint64(block.timestamp + 1 hours), bytes32(uint256(71)));
+        vm.prank(gate); ticket.redeem(t, sig);
+        vm.prank(owner); vm.expectRevert(TicketNFT.RedeemedTicketLocked.selector); ticket.transferFrom(owner, bob, id);
+    }
+
+    function testReentrantMintReceiverIsBlocked() public {
+        ReentrantMinter receiver = new ReentrantMinter(ticket, eventId, PRICE);
+        vm.deal(address(receiver), 2 * PRICE);
+        receiver.buy{value: PRICE}();
+        assertTrue(receiver.reentryBlocked());
+        assertEq(ticket.balanceOf(address(receiver)), 1);
+    }
+
+    function testTicketWithdrawTwiceReverts() public {
+        vm.prank(alice); ticket.buyTicket{value: PRICE}(eventId);
+        ticket.withdraw();
+        vm.expectRevert(TicketNFT.NothingToWithdraw.selector); ticket.withdraw();
+    }
+
+    function testTicketStatusAndRoyaltyAndInterfaceViews() public {
+        vm.prank(alice); uint256 id = ticket.buyTicket{value: PRICE}(eventId);
+        (address owner, uint256 actualEvent, bool redeemed) = ticket.ticketStatus(id);
+        assertEq(owner, alice); assertEq(actualEvent, eventId); assertFalse(redeemed);
+        (address receiver, uint256 royalty) = ticket.royaltyInfo(id, 1 ether);
+        assertEq(receiver, organiser); assertEq(royalty, 0.1 ether);
+        assertTrue(ticket.supportsInterface(0x80ac58cd));
+        assertTrue(ticket.supportsInterface(0x2a55205a));
+        assertFalse(ticket.supportsInterface(0xffffffff));
+    }
+
+    function testInvalidEventConfigurationReverts() public {
+        vm.expectRevert(TicketNFT.InvalidEventParameters.selector);
+        ticket.createEvent("", PRICE, 1, block.timestamp + 1 days, 10_000, 0, organiser);
     }
 
     function testRedemptionLocksExistingListingAndResale() public {

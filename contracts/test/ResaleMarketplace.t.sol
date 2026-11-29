@@ -154,5 +154,8 @@ contract ResaleMarketplaceTest is Test {
         market.withdraw();
         assertEq(seller.balance, beforeBalance + 1.26 ether);
         assertEq(market.pendingWithdrawal(seller), 0);
+        vm.prank(seller);
+        vm.expectRevert(ResaleMarketplace.NothingToWithdraw.selector);
+        market.withdraw();
     }
 }

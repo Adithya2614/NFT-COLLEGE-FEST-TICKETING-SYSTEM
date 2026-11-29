@@ -22,7 +22,8 @@ contract Deploy is Script {
         string memory json = vm.serializeUint("deployment", "chainId", block.chainid);
         json = vm.serializeAddress("deployment", "ticketNFT", address(ticket));
         json = vm.serializeAddress("deployment", "resaleMarketplace", address(market));
-        json = vm.serializeUint("deployment", "deployBlockNumber", block.number);
+        // The script simulates before broadcasting; the CREATE tx is included in the next block.
+        json = vm.serializeUint("deployment", "deployBlockNumber", block.number + 1);
         vm.writeJson(json, path);
         console2.log("Deployment written:", path);
         console2.log("TicketNFT:", address(ticket));

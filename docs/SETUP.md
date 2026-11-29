@@ -74,7 +74,7 @@ export GATE_OPERATOR_ADDRESS=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
 scripts/dev.sh all
 ```
 
-The `all` command deploys, seeds, and exports ABIs. To perform the steps separately, use `scripts/dev.sh deploy`, then `scripts/dev.sh seed`, then `scripts/dev.sh abi`. The Anvil RPC uses port **8545**; Next.js uses port **3000**. Forward both ports from the VM to the host as needed. Add a MetaMask local network with RPC URL `http://127.0.0.1:8545` and chain ID `31337`.
+The `all` command deploys, seeds, and exports ABIs. To perform the steps separately, use `scripts/dev.sh deploy`, then `scripts/dev.sh seed`, then `scripts/dev.sh abi`; run `scripts/dev.sh check` to print seeded event counts, listings, balances, and a signed-ticket verification. The Anvil RPC uses port **8545**; Next.js uses port **3000**. Forward both ports from the VM to the host as needed. Add a MetaMask local network with RPC URL `http://127.0.0.1:8545` and chain ID `31337`.
 
 ### Local role map
 

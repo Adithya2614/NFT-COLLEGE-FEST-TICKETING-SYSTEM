@@ -25,6 +25,10 @@ case "${1:-help}" in
     cd "$CONTRACTS_DIR"
     forge script script/Seed.s.sol --rpc-url "${RPC_URL:-http://127.0.0.1:8545}" --broadcast
     ;;
+  check)
+    cd "$CONTRACTS_DIR"
+    forge script script/Check.s.sol --rpc-url "${RPC_URL:-http://127.0.0.1:8545}"
+    ;;
   abi)
     cd "$CONTRACTS_DIR"
     forge build
@@ -37,7 +41,7 @@ case "${1:-help}" in
     "$ROOT_DIR/scripts/dev.sh" abi
     ;;
   help|*)
-    echo "Usage: scripts/dev.sh {anvil|build|test|deploy|seed|abi|all}"
+    echo "Usage: scripts/dev.sh {anvil|build|test|deploy|seed|check|abi|all}"
     ;;
 esac
 

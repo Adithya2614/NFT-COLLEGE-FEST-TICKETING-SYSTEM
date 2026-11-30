@@ -26,3 +26,11 @@ EIP-712 signs structured fields instead of an ambiguous string. The wallet signs
 ## Phase 4 — Deployment and seed data
 
 A deployment script reads keys and addresses from environment variables, deploys both contracts, wires the marketplace, grants the gate role, and writes deployment addresses for the frontend. Keeping deployment code repeatable reduces manual address mistakes. The local seed script uses Anvil's public deterministic accounts to create two events, purchases, listings, a resale, and signed redemptions. Its chain ID guard prevents accidentally broadcasting demo activity to another network. The seeded JSON and ABI files let the app connect to the local contracts consistently.
+
+## Phase 5 — Frontend foundation
+
+Wagmi provides React hooks and wallet state around Viem clients. The app uses an injected MetaMask connector and a shared config for Anvil and Sepolia. In Next.js App Router, wallet state starts client-side; wagmi's SSR mode avoids markup mismatches, and cookie storage lets the server hydrate the same connection state. TanStack Query gives contract reads a cache and refresh lifecycle. Viem reads are free `eth_call`s; writes ask the connected wallet to sign and submit a transaction, then the app waits for its receipt before showing confirmation.
+
+The `useTx` hook makes that lifecycle visible as idle, signing, pending, confirmed, or failed. ABI custom errors are decoded into short user messages. Deployment addresses and block numbers are loaded from per-network JSON, and all browser-facing network configuration comes from public environment variables; private keys never belong in the web app.
+
+Current API references checked for this phase: [Next.js Turbopack configuration](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack), [wagmi SSR guide](https://wagmi.sh/react/guides/ssr), [wagmi createConfig](https://wagmi.sh/react/api/createConfig), [injected connector](https://wagmi.sh/react/api/connectors/injected), and [Viem readContract](https://viem.sh/docs/contract/readContract).

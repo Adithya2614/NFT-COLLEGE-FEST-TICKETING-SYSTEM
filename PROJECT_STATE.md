@@ -5,8 +5,10 @@
 - Phase 0 (scaffold): **green**. Foundry 1.10.1 is installed; Solidity 0.8.24 is selected; OpenZeppelin Contracts v5.7.0 is pinned; Next.js production build passes. Scaffold commit: `ad32b90` (`Phase 0 scaffold`).
 - Phase 1 (TicketNFT): **green**. Event creation, paid minting, max supply and per-wallet limits, pull-payment proceeds, role-gated event and operator management, and marketplace-only wallet transfers are implemented.
 - Phase 2 (ResaleMarketplace): **green**. Non-escrow listing, cap enforcement, cancellation, resale, organiser commission, pull payments, and reentrancy protection are implemented, including a 256-run fuzz test and malicious receiver coverage.
-- Phase 3 (redemption/interface freeze): **green**. EIP-712 verification and redemption, per-signer nonce tracking, redemption transfer locks, negative cases, gas snapshot, interface docs, and ABI exports are complete. `forge build` passes; `forge test` passes 24 tests; coverage summary reports 85.11% TicketNFT lines and 95.83% ResaleMarketplace lines (88.82% summary total; scripts excluded).
+- Phase 3 (redemption/interface freeze): **green**. EIP-712 verification and redemption, per-signer nonce tracking, redemption transfer locks, negative cases, gas snapshot, interface docs, and ABI exports are complete. `forge build` passes; `forge test` passes 31 tests; coverage summary reports 97.87% TicketNFT lines and 95.83% ResaleMarketplace lines (96.25% summary total; scripts excluded).
 - Phase 4 (local deploy/seed helpers): **green**. Deploy and Anvil-only seed scripts, role mapping, local setup docs, dev commands, deployment JSON/TypeScript, and ABI copying are complete. End-to-end run on chain 31337 seeded two events, six purchases, one completed resale, two active listings, and three redemptions. Cast calls confirmed both event stats, ownership/status, pending organiser withdrawals, and a fresh `verifyTicket` status of `VALID`.
+
+- Phase 5 (frontend foundation): **green**. Added Next.js 16 Turbopack root configuration, wagmi 2 SSR cookie persistence with MetaMask injected connector, Anvil/Sepolia RPC configuration, deployment/ABI types, contract hooks, transaction status and error mapping, shared festival UI, and responsive navigation. `npm run lint` and `npm run build` both pass.
 
 ## Frozen contract interface
 
@@ -18,14 +20,14 @@ EIP-712 domain: name `Afterglow Fest Ticket`, version `1`, standard domain field
 
 ## Deployments
 
-- Local Anvil, chain ID `31337`, deploy block `1`:
-  - TicketNFT: `0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9`
-  - ResaleMarketplace: `0x5FC8d32690cc91D4c39d9d3abcBD16989F875707`
+- Local Anvil, chain ID `31337`, deploy block `21`:
+  - TicketNFT: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
+  - ResaleMarketplace: `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`
 - Sepolia: none.
 
 ## Pending work
 
-- Phases 5–12 remain pending. Wait for the user's `continue` before starting Phase 5.
+- Phases 6–12 remain pending.
 
 ## Known environment notes
 
@@ -40,3 +42,4 @@ EIP-712 domain: name `Afterglow Fest Ticket`, version `1`, standard domain field
 - Use owner-signed EIP-712 tickets scoped to chain and contract; redeemed state is primary replay protection, with expiry and nonces as additional layers.
 - Keep resale non-escrow with pull payments and enforce organizer commission during settlement.
 - Keep seeding restricted to chain 31337; deployments use environment-provided keys and generated local address files.
+- Keep browser wallet configuration in one wagmi module, use SSR cookie storage, and expose only public chain/RPC settings through `NEXT_PUBLIC_` variables.

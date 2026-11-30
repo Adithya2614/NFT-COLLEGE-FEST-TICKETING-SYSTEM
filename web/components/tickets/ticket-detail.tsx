@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { useAccount, useChainId } from "wagmi";
+import { AddressPill, Badge, Button, Card, EmptyState, Spinner } from "@/components/ui";
+import { useTicket } from "@/hooks/useTicket";
+import { activeChainId } from "@/lib/wagmi";
+import { isContractsDeployed } from "@/lib/contracts";
+import { formatDate, formatEth } from "@/lib/utils";
+
+export function TicketDetail({ tokenId }: { tokenId: bigint }) {
+  const { data: ticket, isLoading, error } = useTicket(tokenId);
+  const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  if (!isContractsDeployed) return <EmptyState title="Ticket contracts are not deployed" description="Deploy the local contracts using the commands in docs/SETUP.md." />;
+  if (isLoading) return <div className="page-shell page-pad"><Spinner label="Loading ticket" /></div>;
+  if (error || !ticket) return <EmptyState title="Ticket not found" description="The token may not exist on this network, or the RPC could not be reached." />;
+
+  const status = ticket.redeemed ? { label: "Redeemed", tone: "neutral" as const } : ticket.listing.active ? { label: "Listed", tone: "accent" as const } : { label: "Valid", tone: "success" as const };
+  const wrongNetwork = isConnected && chainId !== activeChainId;
+  const isOwner = address?.toLowerCase() === ticket.owner.toLowerCase();
+
+  return <main className="page-shell page-pad">
+    <Link href="/tickets" className="back-link">← My tickets</Link>
+    <div className="ticket-detail-layout">
+      <Card className="ticket-display">
+        <div className="ticket-detail-art"><span>AFTERGLOW FESTIVAL</span><strong>PASS<br />#{tokenId.toString().padStart(4, "0")}</strong><small>ONE NIGHT · YOUR ENTRY</small></div>
+      </Card>
+      <section className="ticket-info">
+        <p className="eyebrow">YOUR ACCESS PASS</p>
+        <h1 className="page-title">{ticket.event.name}</h1>
+        <div className="detail-tags"><Badge tone={status.tone}>{status.label}</Badge><span>Token #{tokenId.toString()}</span></div>
+        <Card className="detail-panel ticket-facts">
+          <div><span>Current owner</span><AddressPill address={ticket.owner} /></div>
+          <div><span>Event</span><Link href={`/events/${ticket.eventId}`}>{ticket.event.name} · #{ticket.eventId.toString()}</Link></div>
+          <div><span>Ticket price</span><strong>{formatEth(ticket.event.price)}</strong></div>
+          <div><span>Sales closed</span><strong>{formatDate(ticket.event.salesDeadline)}</strong></div>
+          {ticket.listing.active && <div><span>Listing price</span><strong>{formatEth(ticket.listing.price)}</strong></div>}
+        </Card>
+        {wrongNetwork && <p className="inline-warning">Switch to the selected network before using this ticket.</p>}
+        {!isOwner && <p className="muted-copy">This wallet is not the current owner. Ticket actions are available to the owner.</p>}
+        <div className="ticket-actions">
+          <span title="TODO: available in Phase 7"><Button variant="outline" disabled={!isOwner || ticket.redeemed || wrongNetwork}>List for resale</Button></span>
+          <span title="TODO: QR display is available in Phase 8"><Button disabled={!isOwner || ticket.redeemed || wrongNetwork}>Show QR</Button></span>
+        </div>
+        <p className="todo-note">Actions are placeholders for later phases.</p>
+      </section>
+    </div>
+  </main>;
+}

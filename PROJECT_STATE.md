@@ -10,6 +10,8 @@
 
 - Phase 5 (frontend foundation): **green**. Added Next.js 16 Turbopack root configuration, wagmi 2 SSR cookie persistence with MetaMask injected connector, Anvil/Sepolia RPC configuration, deployment/ABI types, contract hooks, transaction status and error mapping, shared festival UI, and responsive navigation. `npm run lint` and `npm run build` both pass.
 
+- Phase 6 (attendee pages): **green**. Added contract-backed event discovery and detail/buy pages, wallet ticket enumeration and detail views, ticket status/listing checks, disabled Phase 7/8 actions, and the attendee manual checklist. Final `npm run lint` and `npm run build` pass. With Anvil deployed and seeded, `curl` returned HTTP 200 for `/`, `/events/1`, `/tickets`, and `/tickets/1`; Next.js dev logs showed all four requests without server errors. MetaMask approval and wallet UX remain manual browser checks.
+
 ## Frozen contract interface
 
 See [docs/INTERFACE.md](docs/INTERFACE.md) for complete function lists, inherited interfaces, events, errors, roles, and QR typed-data schema. ABI exports are in `web/abi/`. `TicketNFT` includes `redeem` and `verifyTicket`; `ResaleMarketplace` rejects resale of redeemed tickets.
@@ -20,14 +22,14 @@ EIP-712 domain: name `Afterglow Fest Ticket`, version `1`, standard domain field
 
 ## Deployments
 
-- Local Anvil, chain ID `31337`, deploy block `21`:
+- Local Anvil, chain ID `31337`, deploy block `1`:
   - TicketNFT: `0x5FbDB2315678afecb367f032d93F642f64180aa3`
   - ResaleMarketplace: `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`
 - Sepolia: none.
 
 ## Pending work
 
-- Phases 6–12 remain pending.
+- Phases 7–12 remain pending.
 
 ## Known environment notes
 

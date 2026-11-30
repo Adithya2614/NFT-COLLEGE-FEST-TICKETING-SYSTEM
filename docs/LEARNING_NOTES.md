@@ -34,3 +34,9 @@ Wagmi provides React hooks and wallet state around Viem clients. The app uses an
 The `useTx` hook makes that lifecycle visible as idle, signing, pending, confirmed, or failed. ABI custom errors are decoded into short user messages. Deployment addresses and block numbers are loaded from per-network JSON, and all browser-facing network configuration comes from public environment variables; private keys never belong in the web app.
 
 Current API references checked for this phase: [Next.js Turbopack configuration](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack), [wagmi SSR guide](https://wagmi.sh/react/guides/ssr), [wagmi createConfig](https://wagmi.sh/react/api/createConfig), [injected connector](https://wagmi.sh/react/api/connectors/injected), and [Viem readContract](https://viem.sh/docs/contract/readContract).
+
+## Phase 6 — Attendee pages
+
+The events page reads event IDs and event structs from the TicketNFT contract, then presents the sale count as a progress bar and derives the On sale, Sold out, or Closed state. An event page checks the connected wallet's purchase count before enabling Buy, sends the contract's exact price, waits for a receipt, and reads the minted token ID from the purchase event. Query invalidation refreshes the event and the wallet's ticket list after settlement.
+
+The ticket list uses ERC-721 enumeration for the connected address and consults the marketplace listing getter to distinguish a listed pass from a valid unlisted pass. Ticket details read the current owner and redemption flag directly from chain. The resale and QR actions remain disabled placeholders until their later phases. See [docs/E2E_CHECKLIST.md](E2E_CHECKLIST.md) for manual MetaMask checks.

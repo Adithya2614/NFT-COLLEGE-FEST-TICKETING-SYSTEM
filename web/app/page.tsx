@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EventGrid } from "@/components/events/event-grid";
 import { Card } from "@/components/ui";
 
 export default function Home() {
@@ -24,7 +25,7 @@ export default function Home() {
       </section>
       <section id="events" className="pb-20">
         <div className="section-heading"><div><p className="eyebrow">Find your next story</p><h2>Upcoming events</h2></div></div>
-        <Card><p className="p-8 text-center text-sm text-[var(--muted)]">Event discovery is coming in Phase 6. Deploy the local demo contracts to prepare your wallet.</p></Card>
+        <EventGrid />
       </section>
       <section id="how" className="pb-24">
         <div className="section-heading"><div><p className="eyebrow">A simpler way in</p><h2>Your night, on chain</h2></div></div>

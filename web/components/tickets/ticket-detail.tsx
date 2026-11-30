@@ -7,11 +7,15 @@ import { useTicket } from "@/hooks/useTicket";
 import { activeChainId } from "@/lib/wagmi";
 import { isContractsDeployed } from "@/lib/contracts";
 import { formatDate, formatEth } from "@/lib/utils";
+import { useTx } from "@/hooks/useTx";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function TicketDetail({ tokenId }: { tokenId: bigint }) {
   const { data: ticket, isLoading, error } = useTicket(tokenId);
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
+  const tx = useTx();
+  const queryClient = useQueryClient();
   if (!isContractsDeployed) return <EmptyState title="Ticket contracts are not deployed" description="Deploy the local contracts using the commands in docs/SETUP.md." />;
   if (isLoading) return <div className="page-shell page-pad"><Spinner label="Loading ticket" /></div>;
   if (error || !ticket) return <EmptyState title="Ticket not found" description="The token may not exist on this network, or the RPC could not be reached." />;
@@ -40,10 +44,10 @@ export function TicketDetail({ tokenId }: { tokenId: bigint }) {
         {wrongNetwork && <p className="inline-warning">Switch to the selected network before using this ticket.</p>}
         {!isOwner && <p className="muted-copy">This wallet is not the current owner. Ticket actions are available to the owner.</p>}
         <div className="ticket-actions">
-          <span title="TODO: available in Phase 7"><Button variant="outline" disabled={!isOwner || ticket.redeemed || wrongNetwork}>List for resale</Button></span>
+          {!ticket.listing.active ? <Link className="ui-button button-outline button-md" aria-disabled={!isOwner || ticket.redeemed || wrongNetwork} href={isOwner && !ticket.redeemed && !wrongNetwork ? `/tickets/${tokenId}/list` : "#"}>List for resale</Link> : <Button variant="outline" disabled={!isOwner || ticket.redeemed || wrongNetwork || tx.status === "signing" || tx.status === "pending"} onClick={async () => { try { await tx.execute({ contract: "marketplace", functionName: "cancel", args: [tokenId] }); await queryClient.invalidateQueries({ queryKey: ["ticket"] }); await queryClient.invalidateQueries({ queryKey: ["my-tickets"] }); } catch { /* The transaction hook exposes the failure. */ } }}>{tx.status === "pending" ? "Cancelling…" : "Cancel listing"}</Button>}
           <span title="TODO: QR display is available in Phase 8"><Button disabled={!isOwner || ticket.redeemed || wrongNetwork}>Show QR</Button></span>
         </div>
-        <p className="todo-note">Actions are placeholders for later phases.</p>
+        {tx.error && <p className="inline-error">{tx.error}</p>}{tx.status === "confirmed" && <p className="success-copy">Listing action confirmed.</p>}
       </section>
     </div>
   </main>;

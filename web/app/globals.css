@@ -170,5 +170,27 @@ button { font: inherit; }
 .ticket-facts > div > a,.ticket-facts > div > strong { font-size: .84rem; text-align: right; }
 .ticket-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .todo-note { color: var(--muted); font-size: .75rem; }
+.listing-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.listing-card { padding:22px; }
+.listing-card-head { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+.listing-card-head .eyebrow { margin:0 0 8px; font-size:.67rem; }
+.listing-card-head h2,.list-form h2,.earnings-panel h2 { margin:0; font-size:1.35rem; letter-spacing:-.04em; }
+.listing-facts { display:grid; gap:0; margin:18px 0; }
+.listing-facts > div,.earnings-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:11px 0; }
+.listing-facts > div > span:first-child,.earnings-row span { color:var(--muted); font-size:.8rem; }
+.listing-facts strong { font-size:.87rem; }
+.listing-card .buy-button { width:100%; margin-top:8px; }
+.list-form { display:grid; width:min(100%,650px); gap:16px; padding:26px; }
+.list-form .eyebrow,.earnings-panel .eyebrow { margin:0 0 6px; font-size:.7rem; }
+.form-label { display:grid; gap:8px; font-size:.83rem; font-weight:750; }
+.form-label input,.scanner-input { width:100%; border:1px solid var(--line); border-radius:12px; padding:12px 14px; color:var(--foreground); background:var(--surface-raised); font:inherit; }
+.list-form .ui-button { width:fit-content; }
+.earnings-panel { display:grid; gap:8px; margin:0 0 28px; padding:22px; }
+.earnings-row { padding:13px 0; }
+.earnings-row:last-of-type { border-bottom:0; }
+.earnings-row > div { display:grid; gap:5px; }
+.success-copy { color:var(--success); font-size:.85rem; }
+@media(max-width:900px){.listing-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:580px){.listing-grid{grid-template-columns:1fr}.earnings-row{align-items:flex-start;flex-direction:column}}
 @media (max-width: 850px) { .event-grid,.ticket-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .detail-layout,.ticket-detail-layout { grid-template-columns: 1fr; } .buy-panel { position: static; } .ticket-detail-art { aspect-ratio: 1.1; } }
 @media (max-width: 580px) { .event-grid,.ticket-grid { grid-template-columns: 1fr; } .stats-grid { grid-template-columns: 1fr; } .page-pad { padding-top: 34px; } }

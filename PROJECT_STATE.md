@@ -10,7 +10,11 @@
 
 - Phase 5 (frontend foundation): **green**. Added Next.js 16 Turbopack root configuration, wagmi 2 SSR cookie persistence with MetaMask injected connector, Anvil/Sepolia RPC configuration, deployment/ABI types, contract hooks, transaction status and error mapping, shared festival UI, and responsive navigation. `npm run lint` and `npm run build` both pass.
 
-- Phase 6 (attendee pages): **green**. Added contract-backed event discovery and detail/buy pages, wallet ticket enumeration and detail views, ticket status/listing checks, disabled Phase 7/8 actions, and the attendee manual checklist. Final `npm run lint` and `npm run build` pass. With Anvil deployed and seeded, `curl` returned HTTP 200 for `/`, `/events/1`, `/tickets`, and `/tickets/1`; Next.js dev logs showed all four requests without server errors. MetaMask approval and wallet UX remain manual browser checks.
+- Phase 6 (attendee pages): **green**. Added contract-backed event discovery and detail/buy pages, wallet ticket enumeration and detail views, and ticket status/listing checks. With Anvil deployed and seeded, `curl` returned HTTP 200 for `/`, `/events/1`, `/tickets`, and `/tickets/1`; Next.js dev logs showed all four requests without server errors.
+
+- Phase 7 (marketplace UI): **green**. Added `/marketplace`, `/tickets/[id]/list`, real Listed-event history with bounded log scans and live stale-listing checks, approval/list/cancel flows, resale and primary earnings withdrawals, and the guarded `scripts/e2e-local.ts`. `npm run lint`, `npm run build`, and the Phase 7 local e2e all passed. The e2e verified an exact-cap listing, second-account resale, 0.0555 ETH seller proceeds, 0.0045 ETH organiser commission, seller withdrawal, and above-cap rejection. Commit: `5c689a9` (`Phase 7: marketplace UI`).
+
+- Phase 8 (QR and scanner): **green**. Added owner-only `/tickets/[id]/qr`, manual EIP-712 signing/refresh and expiry display, a compact payload codec with five Vitest cases, and role-gated `/scanner` with camera, paste, and image upload paths, all seven contract statuses, redemption confirmation, counters, and recent history. Added the chain-31337-only `scripts/make-qr-payload.ts`. Lint, production build, all five unit tests, the combined local e2e, and the standalone payload utility passed. The e2e proved `VALID`, gate redemption, duplicate and expired rejection, and rejection of a signature made by another account. MetaMask prompts and physical camera behavior remain manual browser checks in [docs/E2E_CHECKLIST.md](docs/E2E_CHECKLIST.md).
 
 ## Frozen contract interface
 
@@ -29,7 +33,7 @@ EIP-712 domain: name `Afterglow Fest Ticket`, version `1`, standard domain field
 
 ## Pending work
 
-- Phases 7–12 remain pending.
+- Phases 9–12 remain pending. Wait for the user's `continue` before beginning Phase 9.
 
 ## Known environment notes
 

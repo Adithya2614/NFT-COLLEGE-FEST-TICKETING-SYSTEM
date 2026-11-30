@@ -45,7 +45,7 @@ export function TicketDetail({ tokenId }: { tokenId: bigint }) {
         {!isOwner && <p className="muted-copy">This wallet is not the current owner. Ticket actions are available to the owner.</p>}
         <div className="ticket-actions">
           {!ticket.listing.active ? <Link className="ui-button button-outline button-md" aria-disabled={!isOwner || ticket.redeemed || wrongNetwork} href={isOwner && !ticket.redeemed && !wrongNetwork ? `/tickets/${tokenId}/list` : "#"}>List for resale</Link> : <Button variant="outline" disabled={!isOwner || ticket.redeemed || wrongNetwork || tx.status === "signing" || tx.status === "pending"} onClick={async () => { try { await tx.execute({ contract: "marketplace", functionName: "cancel", args: [tokenId] }); await queryClient.invalidateQueries({ queryKey: ["ticket"] }); await queryClient.invalidateQueries({ queryKey: ["my-tickets"] }); } catch { /* The transaction hook exposes the failure. */ } }}>{tx.status === "pending" ? "Cancelling…" : "Cancel listing"}</Button>}
-          <span title="TODO: QR display is available in Phase 8"><Button disabled={!isOwner || ticket.redeemed || wrongNetwork}>Show QR</Button></span>
+          <Link className={`ui-button button-primary button-md${!isOwner || ticket.redeemed || wrongNetwork ? " link-disabled" : ""}`} aria-disabled={!isOwner || ticket.redeemed || wrongNetwork} href={isOwner && !ticket.redeemed && !wrongNetwork ? `/tickets/${tokenId}/qr` : "#"}>Show QR</Link>
         </div>
         {tx.error && <p className="inline-error">{tx.error}</p>}{tx.status === "confirmed" && <p className="success-copy">Listing action confirmed.</p>}
       </section>

@@ -27,6 +27,14 @@ contract ReentrantMinter is IERC721Receiver {
     receive() external payable {}
 }
 
+contract ReentrantWithdrawer {
+    TicketNFT immutable ticket;
+    bool public nestedWithdrawBlocked;
+    constructor(TicketNFT ticket_) { ticket = ticket_; }
+    function withdraw() external { ticket.withdraw(); }
+    receive() external payable { (bool ok,) = address(ticket).call(abi.encodeCall(ticket.withdraw, ())); nestedWithdrawBlocked = !ok; }
+}
+
 contract TicketNFTTest is Test {
     TicketNFT internal ticket;
     ResaleMarketplace internal marketplace;
@@ -308,6 +316,32 @@ contract TicketNFTTest is Test {
         ticket.transferFrom(alice, bob, tokenId);
     }
 
+    function testSetApprovalForAllCannotBypassTransferRestriction() public {
+        vm.prank(alice); uint256 id = ticket.buyTicket{value: PRICE}(eventId);
+        vm.prank(alice); ticket.setApprovalForAll(bob, true);
+        vm.prank(bob); vm.expectRevert(TicketNFT.DirectTransferDisabled.selector); ticket.safeTransferFrom(alice, bob, id);
+    }
+
+    function testZeroPriceAndZeroSupplyBoundaries() public {
+        uint256 freeEvent = ticket.createEvent("Free entry", 0, 1, block.timestamp + 1 days, 10_000, 0, organiser);
+        vm.prank(alice); uint256 id = ticket.buyTicket{value: 0}(freeEvent);
+        assertEq(ticket.ownerOf(id), alice);
+        vm.expectRevert(TicketNFT.InvalidEventParameters.selector);
+        ticket.createEvent("No tickets", 0, 0, block.timestamp + 1 days, 10_000, 0, organiser);
+    }
+
+    function testSignatureDomainRejectsAnotherChainAndContract() public {
+        uint256 key = 0xAD0; address owner = vm.addr(key); vm.deal(owner, 1 ether);
+        vm.prank(owner); uint256 id = ticket.buyTicket{value: PRICE}(eventId);
+        (TicketNFT.Ticket memory t, bytes memory sig) = _signed(key, eventId, id, uint64(block.timestamp + 1 hours), bytes32(uint256(0xAD0)));
+        uint256 originalChainId = block.chainid;
+        vm.chainId(originalChainId + 1);
+        assertTrue(uint256(ticket.verifyTicket(t, sig)) != uint256(TicketNFT.TicketStatus.VALID));
+        vm.chainId(originalChainId);
+        TicketNFT other = new TicketNFT(organiser);
+        assertTrue(uint256(other.verifyTicket(t, sig)) != uint256(TicketNFT.TicketStatus.VALID));
+    }
+
     function testOrganiserCanWithdrawPrimaryProceeds() public {
         vm.prank(alice);
         ticket.buyTicket{value: PRICE}(eventId);
@@ -315,5 +349,14 @@ contract TicketNFTTest is Test {
         ticket.withdraw();
         assertEq(organiser.balance, beforeBalance + PRICE);
         assertEq(ticket.pendingWithdrawal(organiser), 0);
+    }
+
+    function testPrimaryWithdrawalBlocksReentrancy() public {
+        ReentrantWithdrawer attacker = new ReentrantWithdrawer(ticket);
+        ticket.createEvent("Reentrant withdraw", PRICE, 1, block.timestamp + 1 days, 10_000, 0, address(attacker));
+        vm.prank(alice); ticket.buyTicket{value: PRICE}(eventId + 1);
+        attacker.withdraw();
+        assertTrue(attacker.nestedWithdrawBlocked());
+        assertEq(ticket.pendingWithdrawal(address(attacker)), 0);
     }
 }

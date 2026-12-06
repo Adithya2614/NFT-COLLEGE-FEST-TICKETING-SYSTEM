@@ -6,13 +6,24 @@ import {TicketNFT} from "../src/TicketNFT.sol";
 import {ResaleMarketplace} from "../src/ResaleMarketplace.sol";
 
 contract Deploy is Script {
+    uint256 private constant ANVIL_TEST_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
+
     function run() external {
-        uint256 deployerKey = vm.envUint("PRIVATE_KEY");
-        address admin = vm.envOr("ORGANISER_ADDRESS", vm.addr(deployerKey));
-        address operator = vm.envOr("GATE_OPERATOR_ADDRESS", vm.addr(vm.envOr("GATE_OPERATOR_PRIVATE_KEY", deployerKey)));
+        address admin = vm.envOr("ORGANISER_ADDRESS", address(0));
+        address operator = vm.envOr("GATE_OPERATOR_ADDRESS", address(0));
         string memory network = vm.envOr("NETWORK_NAME", string("anvil"));
-        require(admin == vm.addr(deployerKey), "PRIVATE_KEY must belong to organiser");
-        vm.startBroadcast(deployerKey);
+        if (block.chainid == 31337) {
+            address broadcaster = vm.addr(ANVIL_TEST_KEY);
+            if (admin == address(0)) admin = broadcaster;
+            if (operator == address(0)) operator = broadcaster;
+            require(admin == broadcaster, "Anvil organiser must be account 0");
+            vm.startBroadcast(ANVIL_TEST_KEY);
+        } else {
+            require(admin != address(0) && operator != address(0), "organiser and operator addresses required");
+            vm.startBroadcast();
+            (, address broadcaster,) = vm.readCallers();
+            require(admin == broadcaster, "organiser must match keystore account");
+        }
         TicketNFT ticket = new TicketNFT(admin);
         ResaleMarketplace market = new ResaleMarketplace(address(ticket));
         ticket.setMarketplace(address(market));

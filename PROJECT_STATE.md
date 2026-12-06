@@ -31,9 +31,17 @@ EIP-712 domain: name `Afterglow Fest Ticket`, version `1`, standard domain field
   - ResaleMarketplace: `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`
 - Sepolia: none.
 
+## Phase 9 — Organiser dashboard
+
+- Added organiser-only `/dashboard` with wallet/network/role states, event selector, six KPIs, event creation and listing, daily primary revenue, resale history, check-in feed with Sepolia explorer links, gate operator management, ticket lookup, withdrawals, retry and refresh states.
+- Dashboard data comes from contract reads and deployment-block logs. Log ranges start at 2,000 blocks, shrink on RPC rejection, and recover gradually after successful smaller requests. TanStack Query refreshes every 10 seconds and viem watches contract events.
+- Added pure KPI aggregation and adaptive log fetching tests, plus `scripts/e2e-dashboard-data.ts` to compare the dashboard calculations against direct contract stats on seeded Anvil.
+- Verification: `scripts/verify-all.sh` passed; 31 Foundry tests, 96.25% Solidity line coverage, 8 Vitest tests, dashboard KPI proof (sold 8, primary 0.28 ETH, resale 0.085 ETH, commission 0.007 ETH, checked in 4), all eight route smoke checks HTTP 200, and the secret scan.
+- Git commit was unavailable in this environment because `.git/index` is read-only. Files remain reviewable and uncommitted.
+
 ## Pending work
 
-- Phases 9–12 remain pending. Wait for the user's `continue` before beginning Phase 9.
+- Phases 10–12 remain pending. Phase 11 ends at a manual Sepolia pause as specified.
 
 ## Known environment notes
 

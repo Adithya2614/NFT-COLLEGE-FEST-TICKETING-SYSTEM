@@ -48,3 +48,9 @@ The marketplace reconstructs current listings from the `Listed` event history st
 ## Phase 8 — QR signing and gate scanner
 
 The owner signs the exact EIP-712 `Ticket` struct in the frozen interface. Each manual QR refresh creates a cryptographic random nonce, and the payload leaves chain and contract identity out so the scanner can bind it to the configured network/contracts. `qrcode.react` renders the payload, and the React 19 compatible `@yudiel/react-qr-scanner` handles camera input; paste and uploaded-image paths use the same payload parser. Schema validation rejects unsafe JSON numbers and malformed byte strings before chain reads. The scanner asks `verifyTicket` for one of the seven contract statuses, submits `redeem` only for VALID, and shows approval only after the configured receipt confirmation. Unit tests cover payload shape and boundary cases, while local e2e signs and redeems tickets without a browser.
+
+## Phase 9 — Organiser dashboard
+
+The organiser dashboard combines direct contract reads with event logs from the deployment block. Public RPC providers may reject wide `eth_getLogs` ranges, so the history reader reduces the range after rejection and increases it gradually after successful requests. TanStack Query caches the results, while contract-event watching and a 10-second refresh keep the panels current.
+
+The KPI calculations are isolated pure functions and tested separately from the dashboard UI. On the seeded Anvil run, the same aggregation used by the dashboard matched direct contract values: 8 tickets sold, 0.28 ETH primary revenue, 0.085 ETH resale volume, 0.007 ETH commission, and 4 check-ins. The local regression gate also returned HTTP 200 for `/dashboard` and all existing routes.

@@ -32,6 +32,18 @@ contract ReentrantBuyer is IERC721Receiver {
     receive() external payable {}
 }
 
+contract ReentrantMarketWithdrawer is IERC721Receiver {
+    ResaleMarketplace immutable market;
+    TicketNFT immutable ticket;
+    bool public nestedWithdrawBlocked;
+    constructor(ResaleMarketplace market_) { market = market_; ticket = market_.ticket(); }
+    function withdraw() external { market.withdraw(); }
+    function list(uint256 tokenId, uint256 price) external { ticket.approve(address(market), tokenId); market.list(tokenId, price); }
+    function buy(uint256 tokenId) external payable { market.buy{value: msg.value}(tokenId); }
+    function onERC721Received(address, address, uint256, bytes calldata) external pure returns (bytes4) { return IERC721Receiver.onERC721Received.selector; }
+    receive() external payable { (bool ok,) = address(market).call(abi.encodeCall(market.withdraw, ())); nestedWithdrawBlocked = !ok; }
+}
+
 contract ResaleMarketplaceTest is Test {
     TicketNFT internal ticket;
     ResaleMarketplace internal market;
@@ -143,6 +155,19 @@ contract ResaleMarketplaceTest is Test {
         assertEq(ticket.ownerOf(tokenId), address(attacker));
     }
 
+    function testStaleListingAfterOwnerChangesCannotBeBought() public {
+        _approveSeller(); vm.prank(seller); market.list(tokenId, PRICE);
+        vm.expectRevert(TicketNFT.DirectTransferDisabled.selector); vm.prank(seller); ticket.transferFrom(seller, buyer, tokenId);
+        vm.prank(seller); ticket.approve(address(0), tokenId);
+        vm.prank(buyer); vm.expectRevert(ResaleMarketplace.NotApproved.selector); market.buy{value: PRICE}(tokenId);
+        assertEq(ticket.ownerOf(tokenId), seller);
+    }
+
+    function testSetApprovalForAllStillCannotTransferDirectly() public {
+        vm.prank(seller); ticket.setApprovalForAll(buyer, true);
+        vm.prank(buyer); vm.expectRevert(TicketNFT.DirectTransferDisabled.selector); ticket.transferFrom(seller, buyer, tokenId);
+    }
+
     function testSellerCanWithdrawResaleProceeds() public {
         _approveSeller();
         vm.prank(seller);
@@ -157,5 +182,17 @@ contract ResaleMarketplaceTest is Test {
         vm.prank(seller);
         vm.expectRevert(ResaleMarketplace.NothingToWithdraw.selector);
         market.withdraw();
+    }
+
+    function testResaleWithdrawalBlocksReentrancy() public {
+        ReentrantMarketWithdrawer sellerReceiver = new ReentrantMarketWithdrawer(market);
+        _approveSeller(); vm.prank(seller); market.list(tokenId, PRICE);
+        vm.deal(address(sellerReceiver), PRICE + FACE);
+        sellerReceiver.buy{value: PRICE}(tokenId);
+        sellerReceiver.list(tokenId, PRICE);
+        vm.prank(buyer); market.buy{value: PRICE}(tokenId);
+        sellerReceiver.withdraw();
+        assertTrue(sellerReceiver.nestedWithdrawBlocked());
+        assertEq(market.pendingWithdrawal(address(sellerReceiver)), 0);
     }
 }

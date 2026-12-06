@@ -19,11 +19,25 @@ case "${1:-help}" in
     ;;
   deploy)
     cd "$CONTRACTS_DIR"
-    forge script script/Deploy.s.sol --rpc-url "${RPC_URL:-http://127.0.0.1:8545}" --broadcast
+    target_rpc="${RPC_URL:-http://127.0.0.1:8545}"
+    chain_id="$(cast chain-id --rpc-url "$target_rpc")"
+    if [[ "$chain_id" == 31337 ]]; then
+      export GATE_OPERATOR_ADDRESS="${GATE_OPERATOR_ADDRESS:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}"
+      export NETWORK_NAME="anvil"
+      forge script script/Deploy.s.sol --rpc-url "$target_rpc" --broadcast
+    else
+      : "${FOUNDRY_ACCOUNT:?Set FOUNDRY_ACCOUNT to a Foundry keystore name for non-Anvil deployment}"
+      : "${ORGANISER_ADDRESS:?Set ORGANISER_ADDRESS to the keystore wallet address}"
+      : "${GATE_OPERATOR_ADDRESS:?Set GATE_OPERATOR_ADDRESS to the gate wallet address}"
+      export NETWORK_NAME="${NETWORK_NAME:-sepolia}"
+      forge script script/Deploy.s.sol --rpc-url "$target_rpc" --account "$FOUNDRY_ACCOUNT" --broadcast
+    fi
     ;;
   seed)
     cd "$CONTRACTS_DIR"
-    forge script script/Seed.s.sol --rpc-url "${RPC_URL:-http://127.0.0.1:8545}" --broadcast
+    target_rpc="${RPC_URL:-http://127.0.0.1:8545}"
+    [[ "$(cast chain-id --rpc-url "$target_rpc")" == 31337 ]] || { echo "Seed is Anvil-only (chain ID 31337)." >&2; exit 1; }
+    forge script script/Seed.s.sol --rpc-url "$target_rpc" --broadcast
     ;;
   check)
     cd "$CONTRACTS_DIR"

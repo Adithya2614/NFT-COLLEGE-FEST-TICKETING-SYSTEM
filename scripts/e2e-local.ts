@@ -54,7 +54,7 @@ async function main() {
   console.log(`Local marketplace e2e on chain ${chainId} (${rpc})`);
   try {
     const nextEventId = await publicClient.readContract({ address: ticket, abi: ticketAbi, functionName: "nextEventId" }) as bigint;
-    const eventId = nextEventId - 1n;
+    const eventId = nextEventId > 1n ? nextEventId - 1n : 1n;
     const event = await publicClient.readContract({ address: ticket, abi: ticketAbi, functionName: "getEvent", args: [eventId] }) as unknown as { price: bigint; resaleCapBps: number; commissionBps: number };
     const tokenId = await publicClient.readContract({ address: ticket, abi: ticketAbi, functionName: "nextTokenId" }) as bigint;
     const balanceBefore = await publicClient.readContract({ address: ticket, abi: ticketAbi, functionName: "balanceOf", args: [sellerAccount.address] }) as bigint;

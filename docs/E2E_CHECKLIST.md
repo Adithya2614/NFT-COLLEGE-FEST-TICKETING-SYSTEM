@@ -31,3 +31,27 @@ Run `scripts/dev.sh anvil`, then in another VM terminal run `scripts/dev.sh all`
 20. **Session history.** Make approved and rejected scans. Expected: counters update after each result and the most recent 20 scans show time, ticket/event, and status.
 
 MetaMask prompts, camera permission and physical camera behavior require a manual browser run. Automated validation is documented by `npm run lint`, `npm run build`, `npm run test:unit`, and `npm run e2e:local` from `web/`.
+
+## Organiser dashboard
+
+21. **Open the dashboard disconnected.** Visit `/dashboard` without connecting. Expected: a Connect wallet message and connect button appear; no contract read error is shown.
+22. **Check organiser access.** Connect account 0. Expected: wallet, chain and Organiser badges, event selector, KPI cards, event table, sales chart, resale activity, check-in feed, operator list, ticket lookup and pending withdrawals load. Account 2 instead sees Not authorised.
+23. **Create an event.** Enter a name, positive supply, price, future deadline, resale cap, commission and organiser address. Submit and confirm in MetaMask. Expected: validation blocks malformed values; after confirmation the event appears and selector/KPIs refresh.
+24. **Manage an operator.** Grant account 1, then revoke it. Expected: pending and confirmed states appear and the list follows OperatorGranted/OperatorRevoked plus current `hasRole` state.
+25. **Inspect data and withdrawals.** Select one event, compare sold/supply and attendance with event details, search for a token ID, and withdraw a nonzero organiser balance. Expected: the selected event filters panels, ticket lookup shows owner/status/listing, and pending amount reaches zero after receipt.
+26. **Test RPC retry/live updates.** Temporarily stop Anvil or block its RPC, then restore it; make a purchase or redemption while the dashboard is open. Expected: a retry state appears during the outage and the panels/feed update without a page refresh after recovery.
+
+## Demo Day script (about 8 minutes)
+
+Use organiser laptop (MetaMask account 0), attendee phone A (account 2), attendee phone B (account 3), and gate tablet (account 1). Connect all devices to Anvil chain 31337, or use Sepolia after deployment. Keep `/dashboard` open on the organiser laptop.
+
+1. **(0:00–1:00) Start and orient.** Organiser opens `/` and `/dashboard`. Expected: event cards and dashboard load. If RPC fails, restart Anvil and run `scripts/dev.sh all`; if using Sepolia, check the network badge and deployment addresses.
+2. **(1:00–2:00) Create event.** Organiser creates a small demo event with a future deadline, e.g. 0.02 ETH, supply 10, 150% resale cap, 10% commission. Expected: wallet confirms and dashboard event table updates. Fallback: select the pre-seeded Aurora Nights event.
+3. **(2:00–3:00) Primary purchase.** Attendee A opens the event and buys one ticket. Expected: MetaMask shows exactly 0.02 ETH, then the ticket appears in My Tickets and sold KPI increments. Fallback: use pre-seeded ticket #1.
+4. **(3:00–4:00) List at cap.** Attendee A opens ticket details and lists at 0.03 ETH (150% of face value). Expected: approval then listing confirmations; seller/commission preview is 0.027/0.003 ETH.
+5. **(4:00–5:00) Secondary purchase.** Attendee B buys that listing. Expected: exactly 0.03 ETH is sent, ticket ownership changes to B, seller proceeds and organiser commission accrue, and resale KPI updates.
+6. **(5:00–6:30) QR entry.** Attendee B generates a fresh QR by signing in MetaMask. Gate tablet scans it with account 1. Expected: PENDING with hash appears, followed by ENTRY APPROVED after confirmation; dashboard checked-in count and feed update.
+7. **(6:30–7:15) Duplicate rejection.** Gate selects Scan next and presents the same QR. Expected: ALREADY USED and rejected count increments; no second entry is approved.
+8. **(7:15–8:00) Expiry and dashboard close.** Attendee B refreshes a QR, wait until expiry or use a prepared expired payload, then gate checks it. Expected: EXPIRED appears and no redeem transaction is sent. Organiser shows final sold, revenue, resale, commission and attendance totals.
+
+If the camera fails, paste the copied QR payload into the scanner. If wallet prompts or RPC are unavailable, narrate the pre-seeded Anvil flow and use `scripts/make-qr-payload.ts` for a local payload; do not claim a Sepolia transaction without its receipt.

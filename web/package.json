@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "e2e:local": "NODE_PATH=./node_modules tsx ../scripts/e2e-local.ts",
     "test:unit": "vitest run",
-    "make:qr": "NODE_PATH=./node_modules tsx ../scripts/make-qr-payload.ts"
+    "make:qr": "NODE_PATH=./node_modules tsx ../scripts/make-qr-payload.ts",
+    "e2e:dashboard": "NODE_PATH=./node_modules tsx ../scripts/e2e-dashboard-data.ts",
+    "test:browser": "playwright test --config browser-tests/playwright.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.91.0",
@@ -32,6 +34,7 @@
     "tailwindcss": "4.1.17",
     "tsx": "^4.20.6",
     "typescript": "5.9.3",
-    "vitest": "3.2.4"
+    "vitest": "3.2.4",
+    "@playwright/test": "1.56.1"
   }
 }
